@@ -1,8 +1,25 @@
 {
+  "name": "acervo-backend",
+  "version": "2.0.0",
+  "private": true,
+  "description": "Gerenciador de fotos com Express e MongoDB",
+  "main": "src/server.js",
+  "scripts": {
+    "start": "node src/server.js",
+    "dev": "nodemon src/server.js",
+    "test": "node --test test/api.test.js"
+  },
+  "engines": {
+    "node": ">=22"
+  },
   "dependencies": {
     "bcryptjs": "^3.0.3",
     "dotenv": "^18.0.8",
-    "jsonwebtoken": "^9.0.3",
+    "express": "^4.21.2",
+    "express-session": "^1.18.1",
     "mongodb": "^7.7.0"
+  },
+  "devDependencies": {
+    "nodemon": "^3.1.10"
   }
 }

@@ -1,45 +1,31 @@
-
-require('dotenv').config();
-const fs = require('fs');
+// Configura o Express, as sessões, as rotas da API e os arquivos do frontend.
+const express = require('express');
+const session = require('express-session');
 const path = require('path');
-const http = require('http');
-const { connectDatabase } = require('./config/database');
+const tratarErro = require('./middlewares/errorHandler');
+const { criarErro } = require('./utils/validation');
 
-const server = http.createServer(async (req, res) => {
-    try{
-      res.setHeader('Access-Control-Allow-Origin', process.env.FRONTEND_ORIGIN );
-      res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PUT, DELETE, OPTIONS');
-      res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
-      res.setHeader('Access-Control-Allow-Credentials', true);
-      if (req.method === 'OPTIONS') {
-        res.writeHead(204);
-        return res.end();
-      }
+const app = express();
 
-      const url = new URL(req.url, 'http://localhost:8000');
-      
-      const path = url.pathname.replace(/^\/api(?=\/)/, '');
-      req.url = path + url.search;
-      req.query = Object.fromEntries(url.searchParams);
-      let body = '';
-      for await (const chunk of req) body += chunk;
-      req.body = body ? JSON.parse(body) : {};
-      if (/^\/usuarios\/[^/]+\/fotos(?:\/|$)/.test(path)) return require('./routes/fotos')(req, res);
-      if (/^\/usuarios\/[^/]+\/albuns(?:\/|$)/.test(path)) return require('./routes/albuns')(req, res);
-      if (path.startsWith('/usuarios')) return require('./routes/usuarios')(req, res);
-      if (path.startsWith('/auth')) return require('./routes/auth.js')(req,res)
-      res.writeHead(404, { 'Content-Type': 'application/json; charset=utf-8' });
-      res.end(JSON.stringify({ erro: 'Rota não encontrada' }));
-    } catch (e) {
-        const msg = `[${new Date().toISOString()}] ${e.message || e}\n`;
-        fs.appendFileSync(path.join(__dirname, '..', 'error.log'), msg, 'utf8');
-          res.writeHead(500);
-        res.end(JSON.stringify({ erro: 'Erro interno no servidor.' }));
-    }
-  });
+app.use(express.json({ limit: '100kb' }));
+app.use(express.urlencoded({ extended: false, limit: '100kb' }));
+app.use(session({
+  name: 'sessao',
+  secret: process.env.SESSION_SECRET,
+  resave: false,
+  saveUninitialized: false,
+  cookie: { httpOnly: true, sameSite: 'lax', maxAge: 60 * 60 * 1000 }
+}));
 
-  connectDatabase()
-  .then(() => server.listen(process.env.NODE_PORT || 8000, () => console.log('Servidor iniciado!')))
-    .catch(err => console.error(err));
+app.use('/auth', require('./routes/auth'));
+app.use('/usuarios/:userId/albuns', require('./routes/albuns'));
+app.use('/usuarios/:userId/fotos', require('./routes/fotos'));
+app.use('/usuarios', require('./routes/usuarios'));
+app.use(express.static(path.join(__dirname, '../../frontend')));
+
+app.use((req, res, next) => next(criarErro('Rota não encontrada.', 404)));
+app.use(tratarErro);
+
+module.exports = app;
 
 

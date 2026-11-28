@@ -1,10 +1,16 @@
+// Define as rotas protegidas para cadastro e manutenção de usuários.
+const express = require('express');
 const controller = require('../controllers/usuarioController');
-const createRouter = require('./routeHelper');
+const { autenticar, autorizarUsuario } = require('../middlewares/authentication');
+const router = express.Router();
 
-module.exports = createRouter({
-  'POST /usuarios': controller.create(true),
-  'GET /usuarios': controller.findAll(true),
-  'GET /usuarios/:id': controller.findById(true),
-  'PUT /usuarios/:id': controller.update(true),
-  'DELETE /usuarios/:id': controller.remove(true)
-});
+router.use(autenticar);
+router.post('/', controller.create);
+router.get('/', controller.findAll);
+router.get('/:id', autorizarUsuario, controller.findById);
+router.post('/:id/atualizar', autorizarUsuario, controller.update);
+router.post('/:id/excluir', autorizarUsuario, controller.remove);
+router.put('/:id', autorizarUsuario, controller.update);
+router.delete('/:id', autorizarUsuario, controller.remove);
+
+module.exports = router;

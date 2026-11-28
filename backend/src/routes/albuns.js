@@ -1,12 +1,19 @@
+// Define as rotas protegidas dos álbuns e de suas associações com fotos.
+const express = require('express');
 const controller = require('../controllers/albumController');
-const createRouter = require('./routeHelper');
+const { autenticar, autorizarUsuario } = require('../middlewares/authentication');
+const router = express.Router({ mergeParams: true });
 
-module.exports = createRouter({
-  'POST /usuarios/:userId/albuns': controller.create(true),
-  'GET /usuarios/:userId/albuns': controller.findAll(true),
-  'GET /usuarios/:userId/albuns/:id': controller.findById(true),
-  'PUT /usuarios/:userId/albuns/:id': controller.update(true),
-  'DELETE /usuarios/:userId/albuns/:id': controller.remove(true),
-  'POST /usuarios/:userId/albuns/:id/fotos': controller.addPhoto,
-  'DELETE /usuarios/:userId/albuns/:id/fotos/:fotoId': controller.removePhoto
-});
+router.use(autenticar, autorizarUsuario);
+router.post('/', controller.create);
+router.get('/', controller.findAll);
+router.get('/:id', controller.findById);
+router.post('/:id/atualizar', controller.update);
+router.post('/:id/excluir', controller.remove);
+router.put('/:id', controller.update);
+router.delete('/:id', controller.remove);
+router.post('/:id/fotos', controller.addPhoto);
+router.post('/:id/fotos/:fotoId/excluir', controller.removePhoto);
+router.delete('/:id/fotos/:fotoId', controller.removePhoto);
+
+module.exports = router;

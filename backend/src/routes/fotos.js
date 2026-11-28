@@ -1,10 +1,16 @@
+// Define as rotas protegidas das fotos de um usuário.
+const express = require('express');
 const controller = require('../controllers/fotoController');
-const createRouter = require('./routeHelper');
+const { autenticar, autorizarUsuario } = require('../middlewares/authentication');
+const router = express.Router({ mergeParams: true });
 
-module.exports = createRouter({
-  'POST /usuarios/:userId/fotos': controller.create(true),
-  'GET /usuarios/:userId/fotos': controller.findAll(true),
-  'GET /usuarios/:userId/fotos/:id': controller.findById(true),
-  'PUT /usuarios/:userId/fotos/:id': controller.update(true),
-  'DELETE /usuarios/:userId/fotos/:id': controller.remove(true)
-});
+router.use(autenticar, autorizarUsuario);
+router.post('/', controller.create);
+router.get('/', controller.findAll);
+router.get('/:id', controller.findById);
+router.post('/:id/atualizar', controller.update);
+router.post('/:id/excluir', controller.remove);
+router.put('/:id', controller.update);
+router.delete('/:id', controller.remove);
+
+module.exports = router;
